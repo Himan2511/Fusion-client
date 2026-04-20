@@ -88,7 +88,9 @@ export default function Announcements({ branch }) {
 
                     <Flex justify="space-between" align="center">
                       <Badge color="blue" variant="light">
-                        {announcement.maker_id || "Unknown"}
+                        {announcement.maker_name ||
+                          announcement.maker_username ||
+                          "Unknown"}
                       </Badge>
                     </Flex>
                   </Flex>

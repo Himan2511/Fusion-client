@@ -1,5 +1,6 @@
 import { Stack, Text, Card, Image, Flex, Box } from "@mantine/core";
 import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import axios from "axios";
 import PropTypes from "prop-types";
 import CustomBreadcrumbs from "../../../components/Breadcrumbs";
@@ -21,29 +22,50 @@ function InfoCard({ data }) {
 
       <Card.Section pl="md" mt="sm">
         <Text fw={500} size="md">
-          {data.current[0].user.first_name}
+          {data.current?.[0]?.user?.first_name || "User"}
         </Text>
         <Text fw={500} size="md" c="dimmed">
-          {data.current[0].user.username}
+          {data.current?.[0]?.user?.username || "N/A"}
         </Text>
       </Card.Section>
       <Card.Section pl="md" mt="sm">
         <Text fw={500} size="md">
-          {data.profile.department.name} - 20
-          {data.current[0].user.username.slice(0, 2)}
+          {data.profile?.department?.name || "No Dept"} - 20
+          {data.current?.[0]?.user?.username?.slice(0, 2) || "XX"}
         </Text>
         <Text fw={500} size="md">
-          Sem - {data.semester_no}
+          Sem - {data.semester_no || "—"}
         </Text>
       </Card.Section>
       <Text mt="xs" c="dimmed" size="sm">
-        Student
+        {data.profile?.user_type || "User"}
       </Text>
     </Card>
   );
 }
 
+InfoCard.propTypes = {
+  data: PropTypes.shape({
+    current: PropTypes.arrayOf(
+      PropTypes.shape({
+        user: PropTypes.shape({
+          first_name: PropTypes.string,
+          username: PropTypes.string,
+        }),
+      }),
+    ),
+    profile: PropTypes.shape({
+      department: PropTypes.shape({
+        name: PropTypes.string,
+      }),
+      user_type: PropTypes.string,
+    }),
+    semester_no: PropTypes.number,
+  }).isRequired,
+};
+
 function Profile() {
+  const { id } = useParams();
   const [activeTab, setActiveTab] = useState("0");
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +76,9 @@ function Profile() {
       const token = localStorage.getItem("authToken");
       if (!token) return console.error("No authentication token found!");
       try {
-        const response = await axios.get(getProfileDataRoute, {
+        // If an id is in the URL, fetch that user's profile; otherwise fetch own
+        const url = id ? `${getProfileDataRoute}${id}/` : getProfileDataRoute;
+        const response = await axios.get(url, {
           headers: { Authorization: `Token ${token}` },
         });
         setProfileData(response.data);
@@ -66,7 +90,7 @@ function Profile() {
       }
     }
     fetchProfile();
-  }, []);
+  }, [id]);
 
   const tabItems = [
     { title: "Profile" },
@@ -131,6 +155,7 @@ InfoCard.propTypes = {
       department: PropTypes.shape({
         name: PropTypes.string,
       }),
+      user_type: PropTypes.string,
     }),
   }).isRequired,
 };

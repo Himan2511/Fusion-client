@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { FaPhoneAlt, FaEnvelope, FaEye } from "react-icons/fa"; // Import the eye icon
+import { IconPhone, IconMail, IconEye } from "@tabler/icons-react";
 import { host } from "../../../routes/globalRoutes";
 
 export default function FacilitiesDescriptive({ branch }) {
@@ -102,7 +102,7 @@ export default function FacilitiesDescriptive({ branch }) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center" }}>
-          <FaPhoneAlt
+          <IconPhone
             style={{
               fontSize: "24px",
               color: "#28a745",
@@ -114,7 +114,7 @@ export default function FacilitiesDescriptive({ branch }) {
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center" }}>
-          <FaEnvelope
+          <IconMail
             style={{
               fontSize: "24px",
               color: "#007bff",
@@ -199,7 +199,7 @@ export default function FacilitiesDescriptive({ branch }) {
                 }}
                 title="View Image"
               >
-                <FaEye />
+                <IconEye />
               </button>
               <h4
                 style={{

@@ -12,7 +12,7 @@ function ProfileComponent({ data }) {
     dob: data.profile?.date_of_birth || "Jan 01, 2004",
     address: data.profile?.address || "XYZ",
     contactNumber: data.profile?.phone_no || "+91 99999 99999",
-    mailId: data.current[0]?.user.email || "abc@gmail.com",
+    mailId: data.current?.[0]?.user?.email || "abc@gmail.com",
   });
 
   const handleEditClick = async () => {

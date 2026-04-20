@@ -1,10 +1,9 @@
 import React, { useState, Suspense, lazy } from "react";
 import { Button, Flex, Tabs, Text, Title, Box, Paper } from "@mantine/core";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
-import { useSelector } from "react-redux";
 import PropTypes from "prop-types";
 
-// Lazy load components
+// Lazy load all sub-components
 const AboutUs = lazy(() => import("./AboutUs"));
 const Facilities = lazy(() => import("./Facilities"));
 const Faculty = lazy(() => import("./Faculty"));
@@ -12,40 +11,58 @@ const Studentcat = lazy(() => import("./Studentcat"));
 const Announcements = lazy(() => import("./Announcements"));
 const Alumnicat = lazy(() => import("./Alumnicat"));
 const ViewFeedback = lazy(() => import("./ViewFeedback"));
+const StockInventory = lazy(() => import("./StockInventory"));
+const TimetableView = lazy(() => import("./TimetableView"));
+const AnnouncementManage = lazy(() => import("./AnnouncementManage"));
+const ChangeRequestManage = lazy(() => import("./ChangeRequestManage"));
 
-function DeptTabs({ branch }) {
+/**
+ * DeptTabs — shows tabs for a specific department branch.
+ *
+ * Props:
+ *   branch     — department code e.g. "CSE"
+ *   isHOD      — current user is HOD
+ *   isDeptAdmin — current user is DeptAdmin
+ *   isFaculty  — current user is Faculty
+ *   isStudent  — current user is Student
+ */
+function DeptTabs({
+  branch,
+  isHOD,
+  isDeptAdmin,
+  isFaculty,
+  isStudent,
+  selectedRole,
+}) {
   const [activeTab, setActiveTab] = useState("0");
 
-  const role = useSelector((state) => state.user.role);
-
-  const isFeedbackAvailable = [
-    "HOD (CSE)",
-    "deptadmin_cse",
-    "HOD (SM)",
-    "deptadmin_sm",
-    "HOD (ECE)",
-    "deptadmin_ece",
-    "HOD (ME)",
-    "deptadmin_me",
-    "HOD (Design)",
-    "deptadmin_design",
-    "HOD (Liberal Arts)",
-    "deptadmin_liberalarts",
-    "HOD (NS)",
-    "deptadmin_ns",
-  ].includes(role);
-
+  // Build tab list dynamically based on role
   const tabItems = [
-    { title: "About Us" },
-    { title: "Faculties", id: "2" },
-    { title: "Students", id: "3", department: branch },
-    { title: "Announcements", id: "4", department: branch },
-    { title: "Alumni" },
-    { title: "Facilities" },
+    { title: "About Us", key: "about" },
+    { title: "Faculties", key: "faculties" },
+    { title: "Students", key: "students" },
+    { title: "Announcements", key: "announcements" },
+    { title: "Alumni", key: "alumni" },
+    { title: "Facilities & Labs", key: "facilities" },
+    { title: "Timetables", key: "timetables" },
   ];
 
-  if (isFeedbackAvailable) {
-    tabItems.push({ title: "Feedback" });
+  // Stock — visible to Faculty, DeptAdmin, HOD (not Students)
+  if (!isStudent) {
+    tabItems.push({ title: "Stock Inventory", key: "stock" });
+  }
+
+  // Feedback tab - visible to everyone in the department
+  tabItems.push({ title: "Feedback", key: "feedback" });
+
+  // Announcement management — HOD only (separate from browse)
+  if (isHOD) {
+    tabItems.push({ title: "Manage Announcements", key: "manage_ann" });
+  }
+
+  // Change Requests — HOD and DeptAdmin
+  if (isHOD || isDeptAdmin) {
+    tabItems.push({ title: "Change Requests", key: "change_requests" });
   }
 
   const handleTabChange = (direction) => {
@@ -57,16 +74,57 @@ function DeptTabs({ branch }) {
   };
 
   const renderTabContent = () => {
-    const components = {
-      0: <AboutUs branch={branch} />,
-      1: <Faculty branch={branch} />,
-      2: <Studentcat branch={branch} />,
-      3: <Announcements branch={branch} />,
-      4: <Alumnicat />,
-      5: <Facilities branch={branch} />,
-      6: isFeedbackAvailable ? <ViewFeedback branch={branch} /> : null,
+    const key = tabItems[+activeTab]?.key;
+    const map = {
+      about: <AboutUs branch={branch} />,
+      faculties: <Faculty branch={branch} />,
+      students: <Studentcat branch={branch} />,
+      announcements: <Announcements branch={branch} />,
+      alumni: <Alumnicat />,
+      facilities: (
+        <Facilities branch={branch} isDeptAdmin={isDeptAdmin} isHOD={isHOD} />
+      ),
+      timetables: (
+        <TimetableView
+          branch={branch}
+          isHOD={isHOD}
+          isDeptAdmin={isDeptAdmin}
+        />
+      ),
+      stock: (
+        <StockInventory
+          branch={branch}
+          isHOD={isHOD}
+          isDeptAdmin={isDeptAdmin}
+          isFaculty={isFaculty}
+        />
+      ),
+      feedback: (
+        <ViewFeedback
+          branch={branch}
+          isHOD={isHOD}
+          isDeptAdmin={isDeptAdmin}
+          isFaculty={isFaculty}
+          isStudent={isStudent}
+          selectedRole={selectedRole}
+        />
+      ),
+      manage_ann: (
+        <AnnouncementManage
+          isHOD={isHOD}
+          isFaculty={isFaculty}
+          isDeptAdmin={isDeptAdmin}
+        />
+      ),
+      change_requests: (
+        <ChangeRequestManage
+          branch={branch}
+          isHOD={isHOD}
+          isDeptAdmin={isDeptAdmin}
+        />
+      ),
     };
-    return components[activeTab] || null;
+    return map[key] || null;
   };
 
   return (
@@ -89,7 +147,7 @@ function DeptTabs({ branch }) {
           style={{
             display: "flex",
             flexWrap: "nowrap",
-            overflow: "hidden", // Disable scroll and prevent overflow
+            overflow: "hidden",
           }}
         >
           <Tabs
@@ -105,7 +163,7 @@ function DeptTabs({ branch }) {
               {tabItems.map((item, index) => (
                 <Tabs.Tab
                   value={String(index)}
-                  key={index}
+                  key={item.key}
                   style={{ marginRight: 12, fontWeight: 600 }}
                 >
                   {item.title}
@@ -136,6 +194,18 @@ function DeptTabs({ branch }) {
 
 DeptTabs.propTypes = {
   branch: PropTypes.string.isRequired,
+  isHOD: PropTypes.bool,
+  isDeptAdmin: PropTypes.bool,
+  isFaculty: PropTypes.bool,
+  isStudent: PropTypes.bool,
+  selectedRole: PropTypes.string,
+};
+
+DeptTabs.defaultProps = {
+  isHOD: false,
+  isDeptAdmin: false,
+  isFaculty: false,
+  isStudent: false,
 };
 
 export default DeptTabs;

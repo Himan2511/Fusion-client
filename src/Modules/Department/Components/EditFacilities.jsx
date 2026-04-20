@@ -39,7 +39,7 @@ GoBackButton.propTypes = {
 };
 
 // eslint-disable-next-line react/prop-types
-export default function EditFacilities({ setIsEditing, branch }) {
+export default function EditFacilities({ setIsEditing, branch, isHOD }) {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -233,47 +233,49 @@ export default function EditFacilities({ setIsEditing, branch }) {
         )}
         <Divider my="xl" />
         <Grid gutter="md" mt="xl">
-          <Grid.Col xs={12} md={5}>
-            <Paper withBorder shadow="sm" p="lg" radius="md">
-              <Title order={5} mb="sm">
-                Update Department Contact
-              </Title>
-              <form onSubmit={handleSubmit}>
-                <TextInput
-                  label="Phone Number"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  mb="xs"
-                />
-                <TextInput
-                  label="Email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  mb="xs"
-                />
-                <Button
-                  type="submit"
-                  loading={loading}
-                  color="indigo"
-                  mt="sm"
-                  fullWidth
-                >
-                  Update
-                </Button>
-                {isSuccess && (
-                  <Notification
-                    icon={<IconCheck size={18} />}
-                    color="green"
+          {isHOD && (
+            <Grid.Col xs={12} md={5}>
+              <Paper withBorder shadow="sm" p="lg" radius="md">
+                <Title order={5} mb="sm">
+                  Update Department Contact
+                </Title>
+                <form onSubmit={handleSubmit}>
+                  <TextInput
+                    label="Phone Number"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    mb="xs"
+                  />
+                  <TextInput
+                    label="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    mb="xs"
+                  />
+                  <Button
+                    type="submit"
+                    loading={loading}
+                    color="indigo"
                     mt="sm"
+                    fullWidth
                   >
-                    Information updated successfully!
-                  </Notification>
-                )}
-              </form>
-            </Paper>
-          </Grid.Col>
+                    Update
+                  </Button>
+                  {isSuccess && (
+                    <Notification
+                      icon={<IconCheck size={18} />}
+                      color="green"
+                      mt="sm"
+                    >
+                      Information updated successfully!
+                    </Notification>
+                  )}
+                </form>
+              </Paper>
+            </Grid.Col>
+          )}
 
-          <Grid.Col xs={12} md={5}>
+          <Grid.Col xs={12} md={isHOD ? 5 : 6}>
             <Paper withBorder shadow="sm" p="lg" radius="md">
               <Title order={5} mb="sm">
                 Add Lab

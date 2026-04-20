@@ -1,5 +1,5 @@
 /* eslint-disable no-return-assign */
-import React, { lazy, Suspense, useRef, useState, useEffect } from "react";
+import React, { lazy, Suspense, useRef, useState } from "react";
 import {
   Container,
   Grid,
@@ -18,14 +18,12 @@ import {
   CaretLeft,
   CaretRight,
 } from "@phosphor-icons/react";
-import axios from "axios";
-import { host } from "../../../routes/globalRoutes";
+import { useDepRole } from "./useDepRole";
 
 // Lazy load components
-const MakeAnnouncement = lazy(() => import("./MakeAnnouncement"));
-const BrowseAnnouncements = lazy(() => import("./BrowseAnnouncements"));
-const FeedbackForm = lazy(() => import("./FeedbackForm"));
+const ViewFeedback = lazy(() => import("./ViewFeedback"));
 const DeptTabs = lazy(() => import("./DeptTabs"));
+const AnnouncementManage = lazy(() => import("./AnnouncementManage"));
 
 const departments = [
   { title: "CSE Department", id: "3", code: "CSE" },
@@ -34,70 +32,72 @@ const departments = [
   { title: "SM Department", id: "6", code: "SM" },
   { title: "Design Department", id: "7", code: "DS" },
   { title: "Liberal Arts Department", id: "8", code: "LA" },
-  { title: "NaturalScience", id: "9", code: "NS" },
+  { title: "Natural Science", id: "9", code: "NS" },
 ];
 
 export default function LandingPage() {
-  const [role, setRole] = useState(null);
-  const [branch, setBranch] = useState(null);
-  const [activeTab, setActiveTab] = useState("1"); // Default active tab
-  const [loading, setLoading] = useState(true);
+  const {
+    isHOD,
+    isDeptAdmin,
+    isFaculty,
+    isStudent,
+    userDept,
+    role: selectedRole,
+    loading,
+    error,
+  } = useDepRole();
+
+  const [activeTab, setActiveTab] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [error, setError] = useState(null);
   const tabsListRef = useRef(null);
 
-  useEffect(() => {
-    const fetchUserDepartment = async () => {
-      const token = localStorage.getItem("authToken");
-      try {
-        const response = await axios.get(`${host}/dep/api/dep-main/`, {
-          headers: {
-            Authorization: `Token ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-        const { user_designation, department } = response.data;
-        setLoading(false);
-        setRole(user_designation);
-        setBranch(department);
-        const deptTab = departments.find((d) => d.code === department)?.id;
-        setActiveTab(deptTab || "3");
-      } catch (err) {
-        console.error("Error fetching user department:", err);
-        setLoading(false);
-        setError("Failed to fetch department data");
-      }
-    };
-    fetchUserDepartment();
-  }, []);
+  // Auto-select user's own department tab once loaded
+  React.useEffect(() => {
+    if (!loading && userDept) {
+      const deptObj = departments.find((d) => d.code === userDept);
+      setActiveTab(deptObj?.id || departments[0].id);
+    }
+  }, [loading, userDept]);
 
   const handleTabChange = (direction) => {
-    if (direction === "next") {
-      // Only allow navigation in the three main tabs (Make, Browse, Feedback)
-      const validTabs = ["0", "1", "2"];
-      const nextTabIndex = validTabs.indexOf(activeTab) + 1;
-      if (nextTabIndex < validTabs.length) {
-        setActiveTab(validTabs[nextTabIndex]);
-      }
-    } else {
-      const validTabs = ["0", "1", "2"];
-      const prevTabIndex = validTabs.indexOf(activeTab) - 1;
-      if (prevTabIndex >= 0) {
-        setActiveTab(validTabs[prevTabIndex]);
-      }
+    const validTabs = ["feedback", "announcements"];
+    const nextTabIndex =
+      validTabs.indexOf(activeTab) + (direction === "next" ? 1 : -1);
+    if (nextTabIndex >= 0 && nextTabIndex < validTabs.length) {
+      setActiveTab(validTabs[nextTabIndex]);
     }
   };
 
   const renderTabContent = () => (
     <Suspense fallback={<Loader />}>
-      {activeTab === "0" && role && !role.toLowerCase().includes("student") && (
-        <MakeAnnouncement />
+      {activeTab === "feedback" && (
+        <ViewFeedback
+          branch={userDept}
+          isHOD={isHOD}
+          isDeptAdmin={isDeptAdmin}
+          isFaculty={isFaculty}
+          isStudent={isStudent}
+          selectedRole={selectedRole}
+        />
       )}
-      {activeTab === "1" && <BrowseAnnouncements />}
-      {activeTab === "2" && <FeedbackForm branch={branch} />}
+      {activeTab === "announcements" && (
+        <AnnouncementManage
+          isHOD={isHOD}
+          isFaculty={isFaculty}
+          isDeptAdmin={isDeptAdmin}
+        />
+      )}
       {departments.map((dept) =>
         activeTab === dept.id ? (
-          <DeptTabs key={dept.id} branch={dept.code} initialTab="about" />
+          <DeptTabs
+            key={dept.id}
+            branch={dept.code}
+            isHOD={isHOD}
+            isDeptAdmin={isDeptAdmin}
+            isFaculty={isFaculty}
+            isStudent={isStudent}
+            selectedRole={selectedRole}
+          />
         ) : null,
       )}
     </Suspense>
@@ -106,7 +106,11 @@ export default function LandingPage() {
   if (loading) return <Loader />;
   if (error) return <Text color="red">{error}</Text>;
 
-  const currentDept = departments.find((d) => d.code === branch);
+  const currentDept = departments.find((d) => d.code === userDept);
+
+  // Build visible action buttons
+  const showFeedback = isStudent || isFaculty;
+  const showManageAnn = isHOD || isDeptAdmin || isFaculty;
 
   return (
     <Container fluid>
@@ -118,21 +122,20 @@ export default function LandingPage() {
             mb="lg"
             style={{ flexWrap: "nowrap" }}
           >
-            {/* Clickable Department Portal Title */}
+            {/* Portal title — click to return to user's department */}
             <Title
               order={2}
               style={{
                 cursor: "pointer",
-                color: "#1C6FB1", // Blue color for clickable text (blue.7)
-                transition: "color 0.3s ease", // Smooth color transition on hover
+                color: "#1C6FB1",
+                transition: "color 0.3s ease",
               }}
               onClick={() => {
-                // Set activeTab to the "About Us" section of the user's department
-                const deptTab = departments.find((d) => d.code === branch)?.id;
-                setActiveTab(deptTab || "3");
-              }} // Only update activeTab, no page refresh
-              onMouseEnter={(e) => (e.target.style.color = "#1C6FB1")} // Darker blue on hover
-              onMouseLeave={(e) => (e.target.style.color = "black")} // Reset to original color on mouse leave
+                const deptObj = departments.find((d) => d.code === userDept);
+                setActiveTab(deptObj?.id || departments[0].id);
+              }}
+              onMouseEnter={(e) => (e.target.style.color = "#1C6FB1")}
+              onMouseLeave={(e) => (e.target.style.color = "black")}
             >
               Department Portal
             </Title>
@@ -153,26 +156,26 @@ export default function LandingPage() {
               >
                 <Tabs value={activeTab} onChange={setActiveTab}>
                   <Tabs.List>
-                    {role && !role.toLowerCase().includes("student") && (
+                    {showManageAnn && (
                       <Button
-                        variant={activeTab === "0" ? "filled" : "light"}
-                        onClick={() => setActiveTab("0")}
+                        variant={
+                          activeTab === "announcements" ? "filled" : "light"
+                        }
+                        onClick={() => setActiveTab("announcements")}
+                        size="sm"
                       >
-                        Make Announcement
+                        {isHOD ? "Manage Announcements" : "Make Announcement"}
                       </Button>
                     )}
-                    <Button
-                      variant={activeTab === "1" ? "filled" : "light"}
-                      onClick={() => setActiveTab("1")}
-                    >
-                      Browse Announcements
-                    </Button>
-                    <Button
-                      variant={activeTab === "2" ? "filled" : "light"}
-                      onClick={() => setActiveTab("2")}
-                    >
-                      Provide Feedback
-                    </Button>
+                    {showFeedback && (
+                      <Button
+                        variant={activeTab === "feedback" ? "filled" : "light"}
+                        onClick={() => setActiveTab("feedback")}
+                        size="sm"
+                      >
+                        Provide Feedback
+                      </Button>
+                    )}
                   </Tabs.List>
                 </Tabs>
               </Box>
@@ -186,6 +189,7 @@ export default function LandingPage() {
                 <CaretRight size={24} />
               </Button>
 
+              {/* Department dropdown */}
               <Menu position="bottom-end" withinPortal>
                 <Menu.Target>
                   <Button

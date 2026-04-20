@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useSelector } from "react-redux";
 import axios from "axios";
 import PropTypes from "prop-types";
 import {
@@ -23,11 +22,10 @@ import FacilitiesDescriptive from "./FacilitiesDescriptive.jsx";
 import EditFacilities from "./EditFacilities.jsx";
 import { host } from "../../../routes/globalRoutes/index.jsx";
 
-function Facilities({ branch }) {
+function Facilities({ branch, isDeptAdmin, isHOD }) {
   const [isEditing, setIsEditing] = useState(false);
   const [labs, setLabs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const role = useSelector((state) => state.user.role);
 
   useEffect(() => {
     const fetchLabs = async () => {
@@ -55,32 +53,17 @@ function Facilities({ branch }) {
     setIsEditing(true);
   };
 
-  const isEditButtonVisible = () => {
-    const allowedRoles = ["HOD", "admin"];
-    const rolePrefix = role.split(" ")[0];
-
-    switch (branch) {
-      case "CSE":
-        return allowedRoles.includes(rolePrefix) && role.includes("(CSE)");
-      case "ECE":
-        return allowedRoles.includes(rolePrefix) && role.includes("(ECE)");
-      case "SM":
-        return allowedRoles.includes(rolePrefix) && role.includes("(SM)");
-      case "ME":
-        return allowedRoles.includes(rolePrefix) && role.includes("(ME)");
-      case "DS":
-        return allowedRoles.includes(rolePrefix) && role.includes("(Design)");
-      case "Natural Science":
-        return allowedRoles.includes(rolePrefix) && role.includes("(NS)");
-      default:
-        return false;
-    }
-  };
+  // DeptAdmin can edit facilities/labs; HOD cannot (per spec)
+  const isEditButtonVisible = () => isDeptAdmin || isHOD;
 
   return (
     <Container size="lg" p="md">
       {isEditing ? (
-        <EditFacilities branch={branch} setIsEditing={setIsEditing} />
+        <EditFacilities
+          setIsEditing={setIsEditing}
+          branch={branch}
+          isHOD={isHOD}
+        />
       ) : (
         <Box>
           <FacilitiesDescriptive branch={branch} />
@@ -165,6 +148,8 @@ function Facilities({ branch }) {
 
 Facilities.propTypes = {
   branch: PropTypes.string.isRequired,
+  isDeptAdmin: PropTypes.bool,
+  isHOD: PropTypes.bool,
 };
 
 export default Facilities;
